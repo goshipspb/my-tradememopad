@@ -1,0 +1,25 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 매매일지 한 건 = 한 번의 매수~매도 기록
+model Trade {
+  id        Int       @id @default(autoincrement())
+  symbol    String // 종목명
+  quantity  Int // 수량(주)
+  buyPrice  Float // 1주당 매수가
+  buyDate   DateTime // 매수일
+  sellPrice Float? // 1주당 매도가 (아직 안 팔았으면 비어 있음)
+  sellDate  DateTime? // 매도일
+  emotion   String // 매수 당시 감정 코드: CONVICTION | FOMO | IMPULSE
+  memo      String? // 매매 이유 / 복기 메모
+  createdAt DateTime  @default(now())
+}

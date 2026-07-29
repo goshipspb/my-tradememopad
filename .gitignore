@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/generated/prisma
+
+# SQLite 데이터베이스 파일 (내 매매 기록은 커밋하지 않음)
+/prisma/*.db
+/prisma/*.db-journal
