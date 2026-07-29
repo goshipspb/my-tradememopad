@@ -52,7 +52,8 @@ export function TradeForm({
     handleSubmit,
     control,
     setError,
-    formState: { errors },
+    setValue,
+    formState: { errors, isDirty },
   } = useForm<FormValues>({
     defaultValues: {
       symbol: '',
@@ -67,8 +68,33 @@ export function TradeForm({
     },
   })
 
+  // "매도 완료" 체크를 해제하면 매도가/매도일 입력란을 아예 숨겨서,
+  // 매도가만 적고 매도일을 깜빡하는 실수를 애초에 만들지 않는다.
+  const [isSold, setIsSold] = useState(Boolean(defaultValues?.sellPrice))
+
+  function handleSoldToggle(checked: boolean) {
+    setIsSold(checked)
+    if (!checked) {
+      setValue('sellPrice', '', { shouldDirty: true })
+      setValue('sellDate', '', { shouldDirty: true })
+    }
+  }
+
   async function onSubmit(values: FormValues) {
     setRootError(null)
+
+    // tradeSchema만으로는 "매도가/매도일 자체를 안 적은 경우"까지는 못 걸러낸다
+    // (둘 다 비어 있으면 "보유 중"으로도 유효하기 때문). 그래서 "매도 완료"를
+    // 체크했는데 값을 안 채운 경우는 여기서 별도로 막는다.
+    if (isSold && (!values.sellPrice || !values.sellDate)) {
+      if (!values.sellPrice) {
+        setError('sellPrice', { message: '매도 완료 시 매도가를 입력해 주세요.' })
+      }
+      if (!values.sellDate) {
+        setError('sellDate', { message: '매도 완료 시 매도일을 입력해 주세요.' })
+      }
+      return
+    }
 
     // 화면 폼과 서버 액션이 같은 tradeSchema를 쓰기 때문에,
     // 여기서 미리 걸러지는 오류와 서버에서 걸러지는 오류가 항상 같다.
@@ -115,7 +141,12 @@ export function TradeForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="quantity">수량(주)</Label>
-          <Input id="quantity" type="number" {...register('quantity')} />
+          <Input
+            id="quantity"
+            type="number"
+            onWheel={(event) => event.currentTarget.blur()}
+            {...register('quantity')}
+          />
           {errors.quantity && (
             <p className="text-sm text-red-600">{errors.quantity.message}</p>
           )}
@@ -127,6 +158,7 @@ export function TradeForm({
             id="buyPrice"
             type="number"
             step="0.01"
+            onWheel={(event) => event.currentTarget.blur()}
             {...register('buyPrice')}
           />
           {errors.buyPrice && (
@@ -142,26 +174,48 @@ export function TradeForm({
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="sellPrice">매도가(1주당, 보유 중이면 비워두기)</Label>
-          <Input
-            id="sellPrice"
-            type="number"
-            step="0.01"
-            {...register('sellPrice')}
+        <div className="flex items-center gap-2 sm:col-span-2">
+          <input
+            id="isSold"
+            type="checkbox"
+            className="size-4 rounded border-border"
+            checked={isSold}
+            onChange={(event) => handleSoldToggle(event.target.checked)}
           />
-          {errors.sellPrice && (
-            <p className="text-sm text-red-600">{errors.sellPrice.message}</p>
-          )}
+          <Label htmlFor="isSold" className="font-normal">
+            매도 완료 (체크 해제 시 보유 중으로 기록돼요)
+          </Label>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="sellDate">매도일</Label>
-          <Input id="sellDate" type="date" {...register('sellDate')} />
-          {errors.sellDate && (
-            <p className="text-sm text-red-600">{errors.sellDate.message}</p>
-          )}
-        </div>
+        {isSold && (
+          <>
+            <div className="space-y-1.5">
+              <Label htmlFor="sellPrice">매도가(1주당)</Label>
+              <Input
+                id="sellPrice"
+                type="number"
+                step="0.01"
+                onWheel={(event) => event.currentTarget.blur()}
+                {...register('sellPrice')}
+              />
+              {errors.sellPrice && (
+                <p className="text-sm text-red-600">
+                  {errors.sellPrice.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="sellDate">매도일</Label>
+              <Input id="sellDate" type="date" {...register('sellDate')} />
+              {errors.sellDate && (
+                <p className="text-sm text-red-600">
+                  {errors.sellDate.message}
+                </p>
+              )}
+            </div>
+          </>
+        )}
 
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="emotion">매수 당시 감정</Label>
@@ -203,7 +257,12 @@ export function TradeForm({
         <Button
           type="button"
           variant="outline"
-          onClick={() => router.push('/')}
+          onClick={() => {
+            if (isDirty && !window.confirm('작성한 내용이 사라져요. 취소할까요?')) {
+              return
+            }
+            router.push('/')
+          }}
         >
           취소
         </Button>
