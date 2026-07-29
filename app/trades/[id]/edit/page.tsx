@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { ConfirmSubmitButton } from '@/components/confirm-submit-button'
 import { TradeForm } from '@/components/trade-form'
 import { deleteTrade, updateTrade } from '@/app/trades/actions'
 import { prisma } from '@/lib/prisma'
@@ -52,9 +52,12 @@ export default async function EditTradePage({ params }: EditTradePageProps) {
           />
 
           <form action={handleDelete} className="border-t pt-4">
-            <Button type="submit" variant="destructive">
+            <ConfirmSubmitButton
+              variant="destructive"
+              confirmMessage="정말 이 매매 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요."
+            >
               이 기록 삭제
-            </Button>
+            </ConfirmSubmitButton>
           </form>
         </CardContent>
       </Card>
