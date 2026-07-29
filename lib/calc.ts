@@ -29,3 +29,10 @@ export function calcProfit({
 
   return { status: 'closed', profitAmount, profitRate }
 }
+
+// 목록 화면에서 수익금/수익률 글자색을 정할 때 공통으로 쓴다.
+// 정확히 본전(0)인 경우까지 이익(빨강)으로 표시되지 않도록 회색을 따로 둔다.
+export function profitColorClass(value: number | null): string {
+  if (value === null || value === 0) return 'text-muted-foreground'
+  return value > 0 ? 'text-red-600' : 'text-blue-600'
+}
