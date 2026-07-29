@@ -1,65 +1,133 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
+  EMOTION_BADGE_CLASS,
+  EMOTION_LABELS,
+  type Emotion,
+} from '@/lib/constants'
+import { calcProfit } from '@/lib/calc'
+import { formatCurrency, formatDate, formatPercent } from '@/lib/format'
+import { prisma } from '@/lib/prisma'
 
-export default function Home() {
+export default async function Home() {
+  const trades = await prisma.trade.findMany({
+    orderBy: { buyDate: 'desc' },
+  })
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-xl font-semibold">주식매매일지</h1>
+        <Button render={<Link href="/trades/new" />} nativeButton={false}>
+          새 기록
+        </Button>
+      </div>
+
+      {trades.length === 0 ? (
+        <p className="py-16 text-center text-muted-foreground">
+          아직 등록된 매매 기록이 없어요. &quot;새 기록&quot; 버튼으로 첫 기록을
+          남겨보세요.
+        </p>
+      ) : (
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>종목명</TableHead>
+                <TableHead>수량</TableHead>
+                <TableHead>매수가</TableHead>
+                <TableHead>매도가</TableHead>
+                <TableHead>감정</TableHead>
+                <TableHead>수익금</TableHead>
+                <TableHead>수익률</TableHead>
+                <TableHead className="text-right">관리</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {trades.map((trade) => {
+                const profit = calcProfit({
+                  quantity: trade.quantity,
+                  buyPrice: trade.buyPrice,
+                  sellPrice: trade.sellPrice,
+                })
+                const emotion = trade.emotion as Emotion
+
+                return (
+                  <TableRow key={trade.id}>
+                    <TableCell className="font-medium">
+                      <div>{trade.symbol}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatDate(trade.buyDate)}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {trade.quantity.toLocaleString('ko-KR')}
+                    </TableCell>
+                    <TableCell>
+                      {trade.buyPrice.toLocaleString('ko-KR')}원
+                    </TableCell>
+                    <TableCell>
+                      {trade.sellPrice
+                        ? `${trade.sellPrice.toLocaleString('ko-KR')}원`
+                        : '보유 중'}
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={EMOTION_BADGE_CLASS[emotion]}>
+                        {EMOTION_LABELS[emotion]}
+                      </Badge>
+                    </TableCell>
+                    <TableCell
+                      className={
+                        profit.profitAmount === null
+                          ? 'text-muted-foreground'
+                          : profit.profitAmount >= 0
+                            ? 'text-red-600'
+                            : 'text-blue-600'
+                      }
+                    >
+                      {profit.profitAmount === null
+                        ? '-'
+                        : formatCurrency(profit.profitAmount)}
+                    </TableCell>
+                    <TableCell
+                      className={
+                        profit.profitRate === null
+                          ? 'text-muted-foreground'
+                          : profit.profitRate >= 0
+                            ? 'text-red-600'
+                            : 'text-blue-600'
+                      }
+                    >
+                      {profit.profitRate === null
+                        ? '-'
+                        : formatPercent(profit.profitRate)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        render={<Link href={`/trades/${trade.id}/edit`} />}
+                        nativeButton={false}
+                        variant="outline"
+                        size="sm"
+                      >
+                        수정
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+      )}
+    </main>
+  )
 }
