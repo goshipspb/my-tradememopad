@@ -45,3 +45,6 @@ next-env.d.ts
 # SQLite 데이터베이스 파일 (내 매매 기록은 커밋하지 않음)
 /prisma/*.db
 /prisma/*.db-journal
+
+# 윈도우 Git Bash에서 실수로 생성되는 파일
+nul
